@@ -8,34 +8,62 @@
 
 namespace CWSPS154\AppSettings\Page;
 
+use BackedEnum;
 use CWSPS154\AppSettings\AppSettingsServiceProvider;
 use CWSPS154\AppSettings\Settings\Forms\AppForm;
+use Filament\Actions\Action;
 use Filament\Facades\Filament;
-use Filament\Forms\Components\Actions\Action;
-use Filament\Forms\Components\Tabs;
-use Filament\Forms\Form;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\EmbeddedSchema;
+use Filament\Schemas\Components\Form;
+use Filament\Schemas\Components\Tabs;
+use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
+use UnitEnum;
 
 class AppSettings extends Page
 {
-    protected static string $view = 'app-settings::filament.pages.app-settings';
-
     public ?array $settings = [];
 
     public function mount(): void
     {
-        $settings = get_settings();
-        $this->form->fill($settings);
+        $this->form->fill(get_settings());
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Tabs::make('Tabs')
+                    ->tabs(static::getTabs())
+                    ->persistTabInQueryString(),
+            ])
+            ->statePath('settings');
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                Form::make([EmbeddedSchema::make('form')])
+                    ->id('form')
+                    ->livewireSubmitHandler('save')
+                    ->footer([
+                        Actions::make($this->getFormActions())
+                            ->key('form-actions'),
+                    ]),
+            ]);
     }
 
     protected function getFormActions(): array
     {
         return [
-            Action::make('Save')
+            Action::make('save')
                 ->label(__('app-settings::app-settings.save'))
                 ->color('primary')
                 ->submit('save'),
@@ -44,86 +72,54 @@ class AppSettings extends Page
 
     public static function getTabs(): array
     {
-        $tabs = [];
-        $classes = self::getClassesInNamespace('Filament\\Settings\\Forms');
         $sortableClasses = [];
 
-        if (method_exists(AppForm::class, 'getTab') &&
-            method_exists(AppForm::class, 'getSortOrder')) {
-            $sortableClasses[] = AppForm::class;
-        }
-
-        foreach ($classes as $class) {
+        foreach ([AppForm::class, ...static::getTabClasses()] as $class) {
             if (method_exists($class, 'getTab') && method_exists($class, 'getSortOrder')) {
                 $sortableClasses[] = $class;
             }
         }
 
-        usort($sortableClasses, function ($a, $b) {
-            return $a::getSortOrder() <=> $b::getSortOrder();
-        });
+        usort($sortableClasses, fn (string $a, string $b): int => $a::getSortOrder() <=> $b::getSortOrder());
 
-        foreach ($sortableClasses as $class) {
-            $tabs[] = $class::getTab();
-        }
-
-        return $tabs;
-    }
-
-    public function form(Form $form): Form
-    {
-        return $form
-            ->schema([
-                Tabs::make('Tabs')
-                    ->tabs(self::getTabs())
-                    ->persistTabInQueryString(),
-            ])
-            ->statePath('settings');
+        return array_map(fn (string $class) => $class::getTab(), $sortableClasses);
     }
 
     public function save(): void
     {
         $data = $this->form->getState();
+
         foreach ($data as $tab => $values) {
             $this->processValues($tab, $values);
         }
-        $this->successNotification(__('app-settings::app-settings.save-success'));
-        redirect(request()->header('Referer'));
-    }
 
-    private function processValues($tab, $values, $prefix = ''): void
-    {
-        if (is_array($values)) {
-            foreach ($values as $field => $value) {
-                $key = $prefix ? "{$prefix}.{$field}" : $field;
-
-                if (is_array($value)) {
-                    if (array_keys($value) === range(0, count($value) - 1)) {
-                        foreach ($value as $index => $subValue) {
-                            $this->processValues($tab, $subValue, "{$key}.{$index}");
-                        }
-                    } else {
-                        $this->processValues($tab, $value, $key);
-                    }
-                } else {
-                    \CWSPS154\AppSettings\Models\AppSettings::updateOrCreate(
-                        ['tab' => $tab, 'key' => $key],
-                        ['value' => $value]
-                    );
-                    $cacheKey = 'settings_data.'.$tab.'.'.$key;
-                    Cache::forget($cacheKey);
-                    Cache::forget('settings_data.all');
-                }
-            }
-        }
-    }
-
-    private function successNotification(string $title): void
-    {
         Notification::make()
-            ->title($title)
+            ->title(__('app-settings::app-settings.save-success'))
             ->success()
             ->send();
+    }
+
+    private function processValues(string $tab, mixed $values, string $prefix = ''): void
+    {
+        if (! is_array($values)) {
+            return;
+        }
+
+        foreach ($values as $field => $value) {
+            $key = $prefix !== '' ? "{$prefix}.{$field}" : (string) $field;
+
+            if (is_array($value)) {
+                $this->processValues($tab, $value, $key);
+
+                continue;
+            }
+
+            \CWSPS154\AppSettings\Models\AppSettings::updateOrCreate(
+                ['tab' => $tab, 'key' => $key],
+                ['value' => $value]
+            );
+            Cache::forget('app_settings.all');
+        }
     }
 
     public static function getNavigationLabel(): string
@@ -136,12 +132,12 @@ class AppSettings extends Page
         return __('app-settings::app-settings.app.settings');
     }
 
-    public static function getNavigationIcon(): string|Htmlable|null
+    public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {
         return 'heroicon-o-cog-8-tooth';
     }
 
-    public static function getNavigationGroup(): ?string
+    public static function getNavigationGroup(): string|UnitEnum|null
     {
         return __('app-settings::app-settings.system');
     }
@@ -154,24 +150,50 @@ class AppSettings extends Page
     public static function canAccess(): bool
     {
         $plugin = Filament::getCurrentPanel()?->getPlugin(AppSettingsServiceProvider::$name);
-        $access = $plugin->getCanAccess();
-        if (! empty($access) && is_array($access) && isset($access['ability'], $access['arguments'])) {
+        $access = $plugin?->getCanAccess() ?? false;
+
+        if (is_array($access) && isset($access['ability'], $access['arguments'])) {
             return Gate::allows($access['ability'], $access['arguments']);
         }
 
-        return $access;
+        return (bool) $access;
     }
 
-    protected static function getClassesInNamespace(string $namespace): array
+    /**
+     * Tab classes in the app's Filament\Settings\Forms namespace.
+     *
+     * Reads app/Filament/Settings/Forms directly, so a new tab shows up without
+     * running "composer dump-autoload". Classes from the Composer classmap are
+     * included too, for tabs that live outside app/.
+     *
+     * @return array<class-string>
+     */
+    protected static function getTabClasses(): array
     {
-        $composerClassMap = require base_path('vendor/composer/autoload_classmap.php');
         $classes = [];
-        foreach ($composerClassMap as $class => $path) {
-            if (str_contains($class, $namespace)) {
-                $classes[] = $class;
+        $directory = app_path('Filament/Settings/Forms');
+
+        if (File::isDirectory($directory)) {
+            foreach (File::allFiles($directory) as $file) {
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+
+                $classes[] = app()->getNamespace().'Filament\\Settings\\Forms\\'
+                    .str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
             }
         }
 
-        return $classes;
+        $classMapPath = base_path('vendor/composer/autoload_classmap.php');
+
+        if (File::exists($classMapPath)) {
+            foreach (array_keys(require $classMapPath) as $class) {
+                if (str_contains($class, 'Filament\\Settings\\Forms\\')) {
+                    $classes[] = $class;
+                }
+            }
+        }
+
+        return array_values(array_filter(array_unique($classes), 'class_exists'));
     }
 }
