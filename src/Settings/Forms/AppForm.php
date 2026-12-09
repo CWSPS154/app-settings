@@ -57,8 +57,7 @@ class AppForm
 
     public static function getAppSection(): Section
     {
-        return Section::make('System')
-            ->label(__('app-settings::app-settings.form.system'))
+        return Section::make(__('app-settings::app-settings.form.system'))
             ->schema([
                 TextInput::make('app_name')
                     ->label(__('app-settings::app-settings.form.field.app.name'))
