@@ -49,3 +49,24 @@ if (! function_exists('get_settings')) {
         return $settingsData;
     }
 }
+
+if (! function_exists('set_settings')) {
+    /**
+     * Save a setting by "tab.field", or several at once:
+     * set_settings(['app.app_name' => 'Acme', 'app.support_email' => 'help@acme.test']).
+     */
+    function set_settings(string|array $key, mixed $value = null): void
+    {
+        $values = is_array($key) ? $key : [$key => $value];
+
+        foreach ($values as $path => $fieldValue) {
+            if (! is_string($path) || ! str_contains($path, '.')) {
+                throw new InvalidArgumentException("Setting keys look like \"tab.field\", \"{$path}\" given.");
+            }
+
+            [$tab, $field] = explode('.', $path, 2);
+
+            AppSettings::store($tab, $field, $fieldValue);
+        }
+    }
+}

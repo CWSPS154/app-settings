@@ -168,6 +168,19 @@ Using `visible(true)` you can individually control each tab.
 
 Example : `get_settings('app.app_logo'))`. This will support nested fields like `Repeater`, these values you can access by dot.
 
+### Changing settings from code
+
+Use `set_settings()` to save a value without the settings page, for example in a seeder or a command. It takes the same `tab.field` keys as `get_settings()` and clears the settings cache.
+
+```php
+set_settings('app.app_name', 'Acme');
+
+set_settings([
+    'app.support_email' => 'help@acme.test',
+    'custom.links' => ['https://acme.test', 'https://docs.acme.test'],
+]);
+```
+
 `getFields()` returns the array of Filament forms component. You can use all available forms component here.
 
 `getSortOrder()` returns the integer value, using this to sort the tabs in the page.

@@ -20,7 +20,6 @@ use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Schema;
 use Illuminate\Contracts\Support\Htmlable;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Gate;
 use UnitEnum;
@@ -98,27 +97,14 @@ class AppSettings extends Page
             ->send();
     }
 
-    private function processValues(string $tab, mixed $values, string $prefix = ''): void
+    private function processValues(string $tab, mixed $values): void
     {
         if (! is_array($values)) {
             return;
         }
 
         foreach ($values as $field => $value) {
-            $key = $prefix !== '' ? "{$prefix}.{$field}" : (string) $field;
-
-            if (is_array($value)) {
-                $this->processValues($tab, $value, $key);
-
-                continue;
-            }
-
-            \CWSPS154\AppSettings\Models\AppSettings::updateOrCreate(
-                ['tab' => $tab, 'key' => $key],
-                ['value' => $value]
-            );
-            Cache::forget('settings_data.'.$tab.'.'.$key);
-            Cache::forget('settings_data.all');
+            \CWSPS154\AppSettings\Models\AppSettings::store($tab, (string) $field, $value);
         }
     }
 
