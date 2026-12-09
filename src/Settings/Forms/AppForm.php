@@ -11,8 +11,6 @@ declare(strict_types=1);
 namespace CWSPS154\AppSettings\Settings\Forms;
 
 use CWSPS154\AppSettings\AppSettingsPlugin;
-use CWSPS154\AppSettings\AppSettingsServiceProvider;
-use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
@@ -38,8 +36,7 @@ class AppForm
 
     public static function canAccess(): bool
     {
-        $plugin = Filament::getCurrentPanel()?->getPlugin(AppSettingsServiceProvider::$name);
-        $access = $plugin?->getCanAccessAppSectionTab() ?? false;
+        $access = AppSettingsPlugin::current()?->getCanAccessAppSectionTab() ?? false;
 
         if (is_array($access) && isset($access['ability'], $access['arguments'])) {
             return Gate::allows($access['ability'], $access['arguments']);
