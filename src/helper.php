@@ -17,19 +17,19 @@ if (! function_exists('get_settings')) {
 
         if (Schema::hasTable('app_settings')) {
             try {
-                $settings = Cache::remember('settings_data.all', 60 * 60, function () {
-                    return AppSettings::all();
+                // Cache plain arrays: Laravel 13 refuses to unserialize cached models.
+                $settings = Cache::remember('app_settings.all', 60 * 60, function () {
+                    return AppSettings::query()
+                        ->get(['tab', 'key', 'value', 'default'])
+                        ->map(fn (AppSettings $setting) => $setting->only(['tab', 'key', 'value', 'default']))
+                        ->all();
                 });
 
                 foreach ($settings as $setting) {
-                    $cacheKey = 'settings_data.'.$setting->tab.'.'.$setting->key;
+                    $value = $setting['value'] ?? $setting['default'];
 
-                    $value = Cache::remember($cacheKey, 60 * 60, function () use ($setting) {
-                        return $setting->value ?? $setting->default;
-                    });
-
-                    $keys = explode('.', $setting->key);
-                    $current = &$settingsData[$setting->tab];
+                    $keys = explode('.', $setting['key']);
+                    $current = &$settingsData[$setting['tab']];
                     foreach ($keys as $k) {
                         if (! isset($current[$k])) {
                             $current[$k] = [];
