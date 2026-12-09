@@ -104,9 +104,24 @@ which contains these settings
 
 ```php
 return [
-    'settings-page' => \CWSPS154\AppSettings\Page\AppSettings::class
+    'settings-page' => \CWSPS154\AppSettings\Page\AppSettings::class,
+
+    'defaults' => [],
 ];
 ```
+
+### Default values
+
+Add defaults to `config/app-settings.php`, using `tab.field` keys. They are returned by `get_settings()` and shown in the settings form until someone saves a value. A saved value that is cleared again falls back to the default.
+
+```php
+'defaults' => [
+    'app.app_name' => env('APP_NAME'),
+    'app.support_email' => 'support@example.com',
+],
+```
+
+You can also pass a fallback for a single call: `get_settings('app.support_email', 'help@example.com')`.
 
 You can create a new tab to these settings using `php artisan make:app-settings-tab` command, which will create a class inside `app/Filament/Settings/Forms` folder. The new tab shows up on the settings page straight away.
 
