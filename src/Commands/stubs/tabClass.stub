@@ -2,7 +2,7 @@
 
 namespace {{ namespace }};
 
-use Filament\Forms\Components\Tabs\Tab;
+use Filament\Schemas\Components\Tabs\Tab;
 
 class {{ class }}
 {

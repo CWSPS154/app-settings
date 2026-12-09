@@ -24,7 +24,6 @@ class AppSettingsServiceProvider extends PackageServiceProvider
     {
         $package->name(self::$name)
             ->hasConfigFile()
-            ->hasViews()
             ->hasTranslations()
             ->hasMigration('create_app_settings_table')
             ->hasCommand(CreateSettingsTab::class)

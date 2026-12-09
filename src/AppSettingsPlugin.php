@@ -41,7 +41,7 @@ class AppSettingsPlugin implements Plugin
         $favicon = get_settings('app.app_favicon');
         $panel->pages([
             config('app-settings.settings-page', AppSettings::class),
-        ])->brandName(get_settings('app.app_name') ?? config('app_name'))
+        ])->brandName(get_settings('app.app_name') ?? config('app.name'))
             ->darkModeBrandLogo($darkLogo ? asset('storage/'.$darkLogo) : null)
             ->brandLogo($logo ? asset('storage/'.$logo) : null)
             ->favicon($favicon ? asset('storage/'.$favicon) : null);

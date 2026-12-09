@@ -14,10 +14,10 @@ use CWSPS154\AppSettings\AppSettingsPlugin;
 use CWSPS154\AppSettings\AppSettingsServiceProvider;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Grid;
-use Filament\Forms\Components\Section;
-use Filament\Forms\Components\Tabs\Tab;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Tabs\Tab;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
@@ -39,12 +39,13 @@ class AppForm
     public static function canAccess(): bool
     {
         $plugin = Filament::getCurrentPanel()?->getPlugin(AppSettingsServiceProvider::$name);
-        $access = $plugin->getCanAccessAppSectionTab();
-        if (! empty($access) && is_array($access) && isset($access['ability'], $access['arguments'])) {
+        $access = $plugin?->getCanAccessAppSectionTab() ?? false;
+
+        if (is_array($access) && isset($access['ability'], $access['arguments'])) {
             return Gate::allows($access['ability'], $access['arguments']);
         }
 
-        return $access;
+        return (bool) $access;
     }
 
     public static function getFields(): array
@@ -68,6 +69,7 @@ class AppForm
                     FileUpload::make('app_logo')
                         ->label(fn () => __('app-settings::app-settings.form.field.app.logo'))
                         ->image()
+                        ->disk('public')
                         ->directory('assets')
                         ->visibility('public')
                         ->moveFiles()
@@ -76,6 +78,7 @@ class AppForm
                     FileUpload::make('app_dark_logo')
                         ->label(fn () => __('app-settings::app-settings.form.field.app.dark-logo'))
                         ->image()
+                        ->disk('public')
                         ->directory('assets')
                         ->visibility('public')
                         ->moveFiles()
@@ -84,8 +87,10 @@ class AppForm
                     FileUpload::make('app_favicon')
                         ->label(fn () => __('app-settings::app-settings.form.field.app.favicon'))
                         ->image()
+                        ->disk('public')
                         ->directory('assets')
                         ->visibility('public')
+                        ->disk('public')
                         ->moveFiles()
                         ->getUploadedFileNameForStorageUsing(fn () => 'site_favicon.ico')
                         ->acceptedFileTypes(['image/x-icon', 'image/vnd.microsoft.icon']),

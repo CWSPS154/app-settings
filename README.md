@@ -4,6 +4,23 @@
 ![Logo](screenshorts/code-with-sps-154-app-settings.jpg)
 
 This package will help you to build settings panel with custom forms, which supports all Filament forms components.
+
+## Requirements
+
+| Package | PHP | Laravel | Filament |
+| --- | --- | --- | --- |
+| 2.x | 8.2+ | 11+ | 4 and 5 |
+| 1.x | 8.2+ | 10+ | 3 |
+
+Filament 3 projects should stay on `^1.0`.
+
+## Upgrading from 1.x
+
+- Upgrade your application to Filament 4 or 5 first, then run `composer require cwsps154/app-settings:^2.0`.
+- Settings tab classes must use the Filament 4 schema components. In your classes under `app/Filament/Settings/Forms`, replace `use Filament\Forms\Components\Tabs\Tab;` with `use Filament\Schemas\Components\Tabs\Tab;`. Layout components such as `Section` and `Grid` also moved to `Filament\Schemas\Components`.
+- Uploaded logos and the favicon are now always stored on the `public` disk.
+- The package no longer ships a Blade view, so you can delete a published `resources/views/vendor/app-settings` folder.
+
 ## Installation
 
 Install Using Composer
@@ -19,16 +36,16 @@ php artisan app-settings:install
 
 ## Usage/Examples
 
-Add this into your Filament `PannelProvider` class `panel()`
+Add this into your Filament `PanelProvider` class `panel()`
 ```php
-use CWSPS154\UsersRolesPermissions\AppSettingsPlugin;
+use CWSPS154\AppSettings\AppSettingsPlugin;
 
 $panel->plugins([AppSettingsPlugin::make()]);
 ```
 
 You will get some customization on this
 ```php
-use CWSPS154\UsersRolesPermissions\AppSettingsPlugin;
+use CWSPS154\AppSettings\AppSettingsPlugin;
 
 AppSettingsPlugin::make()
     ->canAccess(function () {
@@ -46,7 +63,7 @@ If you are using `cwsps154/users-roles-permissions` plugin you can use like this
 
 ```php
 use CWSPS154\AppSettings\Models\AppSettings;
-use CWSPS154\UsersRolesPermissions\AppSettingsPlugin;
+use CWSPS154\AppSettings\AppSettingsPlugin;
 use CWSPS154\UsersRolesPermissions\UsersRolesPermissionsServiceProvider;
 
 AppSettingsPlugin::make()
@@ -77,19 +94,14 @@ return [
 ];
 ```
 
-You can create a new tab to these settings using `php artisan make:app-settings-tab` command, which will create a class inside `app/Filament/Settings/Forms` folder.
-
-Sometimes the newly created tab will not automatically show in the page, then please run this
-```shell
-composer dumpautoload
-```
+You can create a new tab to these settings using `php artisan make:app-settings-tab` command, which will create a class inside `app/Filament/Settings/Forms` folder. The new tab shows up on the settings page straight away.
 
 ```php
 <?php
 
 namespace App\Filament\Settings\Forms;
 
-use Filament\Forms\Components\Tabs\Tab;
+use Filament\Schemas\Components\Tabs\Tab;
 
 class Custom
 {
