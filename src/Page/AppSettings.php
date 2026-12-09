@@ -117,8 +117,7 @@ class AppSettings extends Page
                 ['tab' => $tab, 'key' => $key],
                 ['value' => $value]
             );
-            Cache::forget('settings_data.'.$tab.'.'.$key);
-            Cache::forget('settings_data.all');
+            Cache::forget('app_settings.all');
         }
     }
 
