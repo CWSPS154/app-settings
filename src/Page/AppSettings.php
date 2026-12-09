@@ -9,10 +9,9 @@
 namespace CWSPS154\AppSettings\Page;
 
 use BackedEnum;
-use CWSPS154\AppSettings\AppSettingsServiceProvider;
+use CWSPS154\AppSettings\AppSettingsPlugin;
 use CWSPS154\AppSettings\Settings\Forms\AppForm;
 use Filament\Actions\Action;
-use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -125,7 +124,8 @@ class AppSettings extends Page
 
     public static function getNavigationLabel(): string
     {
-        return __('app-settings::app-settings.app.settings');
+        return AppSettingsPlugin::current()?->getNavigationLabel()
+            ?? __('app-settings::app-settings.app.settings');
     }
 
     public function getTitle(): string|Htmlable
@@ -135,23 +135,29 @@ class AppSettings extends Page
 
     public static function getNavigationIcon(): string|BackedEnum|Htmlable|null
     {
-        return 'heroicon-o-cog-8-tooth';
+        return AppSettingsPlugin::current()?->getNavigationIcon()
+            ?? 'heroicon-o-cog-8-tooth';
     }
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
+        $plugin = AppSettingsPlugin::current();
+
+        if ($plugin?->hasCustomNavigationGroup()) {
+            return $plugin->getNavigationGroup();
+        }
+
         return __('app-settings::app-settings.system');
     }
 
     public static function getNavigationSort(): ?int
     {
-        return 100;
+        return AppSettingsPlugin::current()?->getNavigationSort() ?? 100;
     }
 
     public static function canAccess(): bool
     {
-        $plugin = Filament::getCurrentPanel()?->getPlugin(AppSettingsServiceProvider::$name);
-        $access = $plugin?->getCanAccess() ?? false;
+        $access = AppSettingsPlugin::current()?->getCanAccess() ?? false;
 
         if (is_array($access) && isset($access['ability'], $access['arguments'])) {
             return Gate::allows($access['ability'], $access['arguments']);

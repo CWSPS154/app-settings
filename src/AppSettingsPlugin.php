@@ -10,11 +10,15 @@ declare(strict_types=1);
 
 namespace CWSPS154\AppSettings;
 
+use BackedEnum;
 use Closure;
 use CWSPS154\AppSettings\Page\AppSettings;
 use Filament\Contracts\Plugin;
+use Filament\Facades\Filament;
 use Filament\Panel;
 use Filament\Support\Concerns\EvaluatesClosures;
+use Illuminate\Contracts\Support\Htmlable;
+use UnitEnum;
 
 class AppSettingsPlugin implements Plugin
 {
@@ -28,6 +32,16 @@ class AppSettingsPlugin implements Plugin
     protected bool|array $canAccessAppSectionTab = true;
 
     public static array $appAdditionalFields = [];
+
+    protected string|UnitEnum|Closure|null $navigationGroup = null;
+
+    protected bool $hasCustomNavigationGroup = false;
+
+    protected string|Closure|null $navigationLabel = null;
+
+    protected string|BackedEnum|Htmlable|Closure|null $navigationIcon = null;
+
+    protected int|Closure|null $navigationSort = null;
 
     public function getId(): string
     {
@@ -55,6 +69,77 @@ class AppSettingsPlugin implements Plugin
     public static function make(): static
     {
         return app(static::class);
+    }
+
+    /**
+     * The plugin registered on the current panel, if any.
+     */
+    public static function current(): ?static
+    {
+        $panel = Filament::getCurrentPanel();
+
+        if (! $panel?->hasPlugin(AppSettingsServiceProvider::$name)) {
+            return null;
+        }
+
+        return $panel->getPlugin(AppSettingsServiceProvider::$name);
+    }
+
+    /**
+     * Pass null to show the page outside any navigation group.
+     */
+    public function navigationGroup(string|UnitEnum|Closure|null $group): static
+    {
+        $this->navigationGroup = $group;
+        $this->hasCustomNavigationGroup = true;
+
+        return $this;
+    }
+
+    public function hasCustomNavigationGroup(): bool
+    {
+        return $this->hasCustomNavigationGroup;
+    }
+
+    public function getNavigationGroup(): string|UnitEnum|null
+    {
+        return $this->evaluate($this->navigationGroup);
+    }
+
+    public function navigationLabel(string|Closure|null $label): static
+    {
+        $this->navigationLabel = $label;
+
+        return $this;
+    }
+
+    public function getNavigationLabel(): ?string
+    {
+        return $this->evaluate($this->navigationLabel);
+    }
+
+    public function navigationIcon(string|BackedEnum|Htmlable|Closure|null $icon): static
+    {
+        $this->navigationIcon = $icon;
+
+        return $this;
+    }
+
+    public function getNavigationIcon(): string|BackedEnum|Htmlable|null
+    {
+        return $this->evaluate($this->navigationIcon);
+    }
+
+    public function navigationSort(int|Closure|null $sort): static
+    {
+        $this->navigationSort = $sort;
+
+        return $this;
+    }
+
+    public function getNavigationSort(): ?int
+    {
+        return $this->evaluate($this->navigationSort);
     }
 
     private function setAccess(bool|Closure|string $ability, $arguments, &$property): void

@@ -56,6 +56,20 @@ AppSettingsPlugin::make()
     })
     ->appAdditionalField([])
 ```
+### Navigation
+
+By default the page is called "App Settings" and sits in the "System" navigation group. You can change that on the plugin:
+
+```php
+AppSettingsPlugin::make()
+    ->navigationGroup('Configuration') // or null to show it outside any group
+    ->navigationLabel('Site settings')
+    ->navigationIcon('heroicon-o-adjustments-horizontal')
+    ->navigationSort(5);
+```
+
+Each method also accepts a closure, for example `->navigationGroup(fn () => __('Settings'))`.
+
 Here using `canAccess()` method you can prevent the view and edit access to the page and using `appAdditionalField()` method you can add additional sections to the default app tab which will available after you install this plugin.
 Also, you can restrict access to the app section using `canAccessAppSectionTab()`
 
