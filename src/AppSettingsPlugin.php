@@ -36,15 +36,19 @@ class AppSettingsPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $logo = get_settings('app.app_logo');
-        $darkLogo = get_settings('app.app_dark_logo');
-        $favicon = get_settings('app.app_favicon');
+        // Closures, so the settings are read when the panel renders rather than
+        // when it is registered at boot (which also runs for artisan commands).
         $panel->pages([
             config('app-settings.settings-page', AppSettings::class),
-        ])->brandName(get_settings('app.app_name') ?? config('app.name'))
-            ->darkModeBrandLogo($darkLogo ? asset('storage/'.$darkLogo) : null)
-            ->brandLogo($logo ? asset('storage/'.$logo) : null)
-            ->favicon($favicon ? asset('storage/'.$favicon) : null);
+        ])->brandName(fn () => get_settings('app.app_name') ?? config('app.name'))
+            ->darkModeBrandLogo(fn () => static::storageUrl(get_settings('app.app_dark_logo')))
+            ->brandLogo(fn () => static::storageUrl(get_settings('app.app_logo')))
+            ->favicon(fn () => static::storageUrl(get_settings('app.app_favicon')));
+    }
+
+    protected static function storageUrl(?string $path): ?string
+    {
+        return filled($path) ? asset('storage/'.$path) : null;
     }
 
     public function boot(Panel $panel): void
