@@ -93,7 +93,7 @@ class AppForm
                         ->moveFiles()
                         ->getUploadedFileNameForStorageUsing(fn () => 'site_favicon.ico')
                         ->acceptedFileTypes(['image/x-icon', 'image/vnd.microsoft.icon']),
-                ])->columns(3),
+                ])->columns(3)->columnSpanFull(),
                 TextInput::make('support_email')
                     ->label(__('app-settings::app-settings.form.field.app.support.email'))
                     ->prefixIcon('heroicon-o-envelope'),
@@ -112,7 +112,9 @@ class AppForm
                     })
                     ->displayNumberFormat(PhoneInputNumberType::NATIONAL),
             ])
-            ->columns(3)->collapsible();
+            ->columns(3)
+            ->columnSpanFull()
+            ->collapsible();
     }
 
     public static function getAppAdditionalFields(): array
