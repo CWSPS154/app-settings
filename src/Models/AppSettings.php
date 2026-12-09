@@ -48,6 +48,6 @@ class AppSettings extends Model
             ['value' => $value]
         );
 
-        Cache::forget('settings_data.all');
+        Cache::forget('app_settings.all');
     }
 }
