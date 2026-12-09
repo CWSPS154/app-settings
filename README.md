@@ -18,6 +18,7 @@ Filament 3 projects should stay on `^1.0`.
 
 - Upgrade your application to Filament 4 or 5 first, then run `composer require cwsps154/app-settings:^2.0`.
 - Settings tab classes must use the Filament 4 schema components. In your classes under `app/Filament/Settings/Forms`, replace `use Filament\Forms\Components\Tabs\Tab;` with `use Filament\Schemas\Components\Tabs\Tab;`. Layout components such as `Section` and `Grid` also moved to `Filament\Schemas\Components`.
+- In Filament 4, a `Section` or `Grid` no longer spans the full width of a tab by default. Add `->columnSpanFull()` to the sections in your own tabs if they look squashed.
 - Uploaded logos and the favicon are now always stored on the `public` disk.
 - The package no longer ships a Blade view, so you can delete a published `resources/views/vendor/app-settings` folder.
 
